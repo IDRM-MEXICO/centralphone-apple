@@ -1,8 +1,13 @@
 <!doctype html><html lang="es-MX"><head><meta name="referrer" content="no-referrer">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050b14"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Centralphone"><meta name="robots" content="noindex">
-<title>Centralphone · Mis servicios</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="icon180.png"><link rel="icon" href="icon192.png"><link rel="stylesheet" href="style.css?v=5">
+<title>Centralphone · Mis servicios</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="icon180.png"><link rel="icon" href="icon192.png"><link rel="stylesheet" href="style.css?v=6">
 </head><body><div id="shell"><header><a href="#inicio" class="brand"><img src="icon180.png" alt="" width="34" height="34">Central<span>Phone</span></a><a class="bell" href="#avisos" aria-label="Notificaciones"><svg viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20q2 3 4 0"/></svg></a></header>
 <output role="status" id="notice"></output><main id="app"></main>
 <nav aria-label="Menú principal"></nav></div>
-<noscript>Activa JavaScript para usar Centralphone.</noscript><script src="config.js?v=5"></script><script src="media.js?v=5" defer></script><script src="push.js?v=5" defer></script><script src="app.js?v=5" defer></script></body></html>
+<dialog id="push-welcome" class="push-welcome" aria-labelledby="push-welcome-title" aria-describedby="push-welcome-description">
+<h2 id="push-welcome-title">Notificaciones de Centralphone</h2>
+<p id="push-welcome-description">Recibe avisos del taller y actualizaciones de tu reparación. Al continuar, tu dispositivo te solicitará permiso una sola vez.</p>
+<button type="button" class="btn solid" id="push-welcome-continue">Continuar</button>
+</dialog>
+<noscript>Activa JavaScript para usar Centralphone.</noscript><script src="config.js?v=5"></script><script src="media.js?v=5" defer></script><script src="push.js?v=7" defer></script><script src="app.js?v=6" defer></script></body></html>

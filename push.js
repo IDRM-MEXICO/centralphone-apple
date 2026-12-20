@@ -1,4 +1,6 @@
 'use strict';
+let pushWelcomeShown=false;
+const pushWelcomeKey='cpPushWelcome2';
 let pushBusy=null, swReady=null, pushLast=0, pushUid='', pushToken='', foregroundOff=null, pushStatus='';
 function pushState(){
  if(!('Notification'in window))return 'En iPhone abre Centralphone desde el icono de la pantalla de inicio.';
@@ -76,3 +78,36 @@ if('serviceWorker'in navigator){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPush()});
 window.addEventListener('online',()=>refreshPush(true));
+
+
+// One-time request from a real user gesture. The OS/browser keeps the final decision.
+function markPushWelcome(){
+ pushWelcomeShown=true;
+ try{localStorage.setItem(pushWelcomeKey,'1')}catch{}
+}
+function offerPushOnFirstAccess(){
+ if(pushWelcomeShown||!CP.vapid||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return;
+ if(Notification.permission!=='default'||isAppleMobile()&&!installMode())return;
+ try{if(localStorage.getItem(pushWelcomeKey)==='1')return}catch{}
+ const dialog=$('#push-welcome');
+ if(!dialog||typeof dialog.showModal!=='function'||dialog.open)return;
+ const proceed=$('#push-welcome-continue');
+ if(!proceed)return;
+ const dismiss=()=>{markPushWelcome();if(dialog.open)dialog.close()};
+ // Require the initial Continue action, but respect the native permission decision.
+ dialog.oncancel=event=>event.preventDefault();
+ proceed.onclick=()=>{
+   markPushWelcome();
+   let permission;
+   // No async boundary before calling the native permission API.
+   try{permission=Notification.requestPermission()}catch{dismiss();return}
+   if(dialog.open)dialog.close();
+   Promise.resolve(permission).then(result=>{
+     if(result!=='granted')return;
+     // A signed-out visitor can grant permission; the auth observer registers
+     // the token once a UID is available. A signed-in user registers now.
+     refreshPush(true);
+   }).catch(()=>{});
+ };
+ try{dialog.showModal();pushWelcomeShown=true}catch{}
+}

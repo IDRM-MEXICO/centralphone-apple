@@ -11,3 +11,10 @@ textarea,select{width:100%;background:#091726;border:1px solid #357798;color:whi
 .cp-photo-preview img{width:100%;max-height:240px;object-fit:contain;border:1px solid #214765;border-radius:12px}
 .cp-photo-preview p{overflow-wrap:anywhere}
 #qr-scanner video{display:block;width:100%;max-height:320px;object-fit:contain;background:#040e18;border:1px solid #214765;border-radius:12px;margin-top:12px}
+
+/* First access only. Existing page styles stay unchanged. */
+.push-welcome{width:min(420px,calc(100% - 32px));max-width:none;box-sizing:border-box;border:1px solid #214765;border-radius:17px;padding:20px;background:linear-gradient(135deg,#102337,#07121f);color:#f5f9ff;box-shadow:0 16px 60px #0009}
+.push-welcome::backdrop{background:rgba(5,11,20,.78)}
+.push-welcome h2{color:#65eaff;margin:0 0 10px;font-size:20px}
+.push-welcome p{margin:0 0 16px;line-height:1.5}
+.push-welcome button{width:100%}

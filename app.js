@@ -188,7 +188,7 @@ async function start(){
  for(const name of ['app','auth','firestore','messaging'])await script('https://www.gstatic.com/firebasejs/10.14.1/firebase-'+name+'-compat.js')
  firebase.initializeApp(CP.firebase);db=firebase.firestore();if(returning&&!firebase.auth().isSignInWithEmailLink(returning))returning=''
  firebase.auth().onAuthStateChanged(u=>{
- ready=true;stop?.();user=u;orders=null;problem='';render();if(u)refreshPush(true)
+ ready=true;stop?.();user=u;orders=null;problem='';render();if(u)refreshPush(true);offerPushOnFirstAccess()
  if(!u)return
  stop=db.collection('solicitudes').where('clienteId','==',u.uid).onSnapshot({includeMetadataChanges:true},q=>{
  if(q.metadata.hasPendingWrites)return
