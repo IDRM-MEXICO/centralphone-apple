@@ -86,7 +86,7 @@ function markPushWelcome(){
  try{localStorage.setItem(pushWelcomeKey,'1')}catch{}
 }
 function offerPushOnFirstAccess(){
- if(pushWelcomeShown||!CP.vapid||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return;
+ if(!installStepDone||pushWelcomeShown||!CP.vapid||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return;
  if(Notification.permission!=='default'||isAppleMobile()&&!installMode())return;
  try{if(localStorage.getItem(pushWelcomeKey)==='1')return}catch{}
  const dialog=$('#push-welcome');

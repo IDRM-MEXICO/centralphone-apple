@@ -182,6 +182,7 @@ async function access(kind,f){
 async function start(){
  if(returning)history.replaceState(null,'',base()+'#correo')
  render()
+ offerInstallOnFirstAccess()
  try{
  if(!CP.firebase){const res=await fetch('https://centralphone-a95f7.firebaseapp.com/__/firebase/init.json',{cache:'no-store'});CP.firebase=await res.json()}
  if(CP.firebase.projectId!=='centralphone-a95f7'||!CP.firebase.appId?.includes(':web:')||!CP.firebase.apiKey)throw Error()

@@ -18,3 +18,9 @@ textarea,select{width:100%;background:#091726;border:1px solid #357798;color:whi
 .push-welcome h2{color:#65eaff;margin:0 0 10px;font-size:20px}
 .push-welcome p{margin:0 0 16px;line-height:1.5}
 .push-welcome button{width:100%}
+
+/* First install window, using the existing notification dialog style. */
+.install-logo{text-align:center;margin-bottom:14px}
+.install-logo img{display:inline-block;border-radius:15px;border:1px solid #214765}
+#install-welcome-title{text-align:center}
+#install-welcome [hidden]{display:none}
