@@ -33,9 +33,9 @@ function days(x){
  if(x.estado==='entregado'&&period&&x.fechaEntrega)return Math.ceil((x.fechaEntrega.toMillis()+period*86400000-Date.now())/86400000)
 }
 function warranty(old){return head('Mis garantías')+btn('garantias','Vigentes',!old)+btn('garantias/vencidas','Vencidas',old)+(orders?.filter(x=>days(x)!=null&&(days(x)<=0)===old).map(x=>'<section>'+label(x)+'<h2>'+esc(x.marca+' '+x.modelo)+'</h2><b style="color:'+(old?'#ff8585':'#40ffab')+'">'+(old?'Vencida':days(x)+(days(x)===1?' día':' días'))+'</b>'+btn('folio/'+x.id,'Ver servicio')+'</section>').join('')||(orders?'<p>Sin garantías en esta categoría.</p>':list()))}
-const field=(k,t,attrs='')=>'<label>'+t+'<input name="'+k+'" required '+attrs+'></label>',send=t=>'<button class="btn solid">'+t+'</button></form>'
-function quote(k){return head('Cotiza tu reparación',devices[k])+'<form id="quote">'+field('marca','Marca','maxlength="100"')+field('modelo','Modelo','maxlength="100"')+'<label>Falla<textarea name="descripcion" required maxlength="2000"></textarea></label>'+field('nombre','Nombre completo','maxlength="150"')+field('telefono','Teléfono','inputmode="numeric" pattern="[0-9]{10}" maxlength="10"')+'<label>Foto opcional<input type="file" name="foto" accept="image/*"></label>'+send('Confirmar y enviar')}
-function linkForm(){return head('Vincular reparación','Usa tu ticket de Centralphone.')+'<form id="link">'+field('folio','Folio','inputmode="numeric" pattern="[1-9][0-9]{0,18}"')+field('codigo','Código de seis dígitos','inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"')+send('Vincular')+'<label>Leer QR desde una foto<input type="file" id="qr" accept="image/*"></label>'}
+const field=(k,t,attrs='')=>'<label>'+t+'<input name="'+k+'" required '+attrs+'></label>',send=t=>'<button type="submit" class="btn solid">'+t+'</button></form>'
+function quote(k){return head('Cotiza tu reparación',devices[k])+'<form id="quote">'+field('marca','Marca','maxlength="100"')+field('modelo','Modelo','maxlength="100"')+'<label>Falla<textarea name="descripcion" required maxlength="2000"></textarea></label>'+field('nombre','Nombre completo','maxlength="150"')+field('telefono','Teléfono','inputmode="numeric" pattern="[0-9]{10}" maxlength="10"')+photoPicker('Foto opcional')+send('Confirmar y enviar')}
+function linkForm(){return head('Vincular reparación','Usa tu ticket de Centralphone.')+'<form id="link">'+field('folio','Folio','inputmode="numeric" pattern="[1-9][0-9]{0,18}"')+field('codigo','Código de seis dígitos','inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"')+send('Vincular')+qrControls()}
 const consent='Autorizo la reparación descrita en esta cotización y acepto el precio y las condiciones indicadas.'
 function detail(id){
  const x=find(id)
@@ -46,7 +46,7 @@ function detail(id){
  (x.precio>Number(x.pagado||0)&&['','pendiente','parcial','no recibido','requiere corrección'].includes(x.estadoPago||'')&&x.estado!=='cancelado'?'<form id="proof">'+field('foto','Comprobante de pago','type="file" accept="image/*"')+send('Enviar comprobante'):'')+action('photos','Ver fotografías')+'<div id="photos"></div>'+btn('chat/'+id,'Chatea con nosotros')+btn('servicios','Mis servicios')
 }
 function render(){
- thread?.();thread=null;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];ink=false
+ closeScanner();app.querySelectorAll('.cp-media').forEach(clearPhoto);thread?.();thread=null;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];ink=false
  const [page,id]=location.hash.slice(1).split('/');
  let tab=Object.hasOwn(nav,page)?page:({folio:'servicios',vincular:'servicios',instalar:'ayuda',horarios:'ayuda',avisos:'servicios'}[page]||'inicio');
  document.querySelector('nav').innerHTML=Object.entries(nav).map(([k,v])=>'<a href="#'+k+'" '+(tab===k?'class="active" aria-current="page"':'')+'>'+svg(k)+v+'</a>').join('');
@@ -56,8 +56,8 @@ function render(){
  app.innerHTML=choices(false)+btn('ayuda','Centro de atención');return}
  switch(page){
  case 'servicios':app.innerHTML=head('Mis reparaciones')+btn('vincular','Vincular servicio',true)+list()+btn('garantias','Mis garantías')+(user.isAnonymous?btn('proteger','Protege tu historial',true)+'<p>Sesión de invitado. Vincula una cuenta antes de borrar los datos del navegador.</p>'+action('logout','Salir del modo invitado'):action('logout','Cerrar sesión'));break
- case 'chat':app.innerHTML=head('Chatea con nosotros')+'<div id="messages">Consultando…</div><form id="chat" hidden><textarea maxlength="2000" name="texto" placeholder="Escribe un mensaje…"></textarea><label>O envía una foto<input name="foto" type="file" accept="image/*"></label>'+send('Enviar');if(find(id))chat(id);else if(orders)$('#messages').textContent='Servicio no disponible';break
- case 'avisos':app.innerHTML=head('Notificaciones')+action('push','Activar notificaciones',true)+btn('instalar','Cómo instalar en iPhone')+head('Estado de mis servicios')+list();break
+ case 'chat':app.innerHTML=head('Chatea con nosotros')+'<div id="messages">Consultando…</div><form id="chat" hidden><textarea maxlength="2000" name="texto" placeholder="Escribe un mensaje…"></textarea>'+photoPicker('Adjuntar fotografía')+send('Enviar');if(find(id))chat(id);else if(orders)$('#messages').textContent='Servicio no disponible';break
+ case 'avisos':app.innerHTML=head('Notificaciones')+'<p id="push-status">'+esc(pushState())+'</p>'+action('push','Activar notificaciones',true)+action('testPush','Probar notificaciones')+btn('instalar','Cómo instalar en iPhone')+head('Estado de mis servicios')+list();break
  case 'folio':app.innerHTML=detail(id);break;
  case 'garantias':app.innerHTML=warranty(id==='vencidas');break;
  case 'cotizar':app.innerHTML=Object.hasOwn(devices,id)?quote(id):home();break;
@@ -93,18 +93,28 @@ function pad(c){
  c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){p.lineTo(...point(e));p.stroke();ink=true}}
 }
 function chat(id){
- const ref=db.collection('conversaciones').doc(id);let off
- const err=()=>{$('#messages').textContent='No se pudo consultar el chat.';$('#chat').hidden=true}
- if(find(id)?.decisionCliente==='aceptada')db.runTransaction(async tx=>{
- const v=(await tx.get(ref)).data()
- if(!v?.bloqueado&&!v?.habilitado)tx.set(ref,{clienteId:user.uid,habilitado:true,actualizado:stamp()},{merge:true})
- }).catch(()=>notice('No se pudo habilitar el chat.'))
- const unsub=ref.onSnapshot(s=>{
- off?.();const x=s.data()||{},ok=x.habilitado&&!x.bloqueado&&(x.respuestaAdmin||find(id)?.decisionCliente==='aceptada')
- $('#chat').hidden=!ok
- if(!ok){$('#messages').textContent=x.bloqueado?'Chat bloqueado.':'El chat se habilita al recibir respuesta del taller.';return}
+ const ref=db.collection('conversaciones').doc(id),uid=user.uid,box=$('#messages'),composer=$('#chat');
+ let off,opened=false
+ const current=()=>box.isConnected&&user?.uid===uid&&route()[0]==='chat'&&route()[1]===id
+ const err=()=>{if(current()){box.textContent='No se pudo consultar el chat. Revisa la conexión y vuelve a abrirlo.';composer.hidden=true}}
+ const unsub=ref.onSnapshot({includeMetadataChanges:true},snap=>{
+ if(!current())return
+ if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
+ const v=snap.data()||{}
+ if(v.bloqueado){composer.hidden=true;box.textContent='Chat bloqueado por el taller.';off?.();off=null;return}
+ const ok=v.habilitado===true&&v.clienteId===uid
+ composer.hidden=!ok
+ if(!ok){box.textContent='Habilitando conversación…';off?.();off=null;if(opened){err();return}
+ opened=true;db.runTransaction(async tx=>{
+ const d=await tx.get(ref),x=d.data();
+ if(x?.bloqueado)return;
+ if(x?.habilitado&&x.clienteId===uid)return;
+ tx.set(ref,{clienteId:uid,habilitado:true,actualizado:stamp()},{merge:true})
+ }).catch(err);return}
+ if(off)return
  off=ref.collection('mensajes').orderBy('fecha','desc').limit(100).onSnapshot(q=>{
- $('#messages').innerHTML=q.docs.reverse().map(d=>'<section><b>'+(d.get('autor')===user.uid?'Tú':'Centralphone')+'</b><p>'+(d.get('foto')&&/^[\w-]{20}$/.test(d.id)?action('photo-'+d.id,'Abrir foto'):esc(d.get('texto')))+'</p></section>').join('')
+ if(!current())return;
+ box.innerHTML=q.docs.reverse().map(d=>'<section><b>'+(d.get('autor')===uid?'Tú':'Centralphone')+'</b><p>'+(d.get('foto')&&/^[\w-]{20}$/.test(d.id)?action('photo-'+d.id,'Abrir foto'):esc(d.get('texto')))+'</p></section>').join('')||'<p>Escribe tu primer mensaje a Centralphone.</p>'
  },err)
  },err);thread=()=>{unsub();off?.()}
 }
@@ -178,14 +188,14 @@ async function start(){
  for(const name of ['app','auth','firestore','messaging'])await script('https://www.gstatic.com/firebasejs/10.14.1/firebase-'+name+'-compat.js')
  firebase.initializeApp(CP.firebase);db=firebase.firestore();if(returning&&!firebase.auth().isSignInWithEmailLink(returning))returning=''
  firebase.auth().onAuthStateChanged(u=>{
- ready=true;stop?.();user=u;orders=null;problem='';render()
+ ready=true;stop?.();user=u;orders=null;problem='';render();if(u)refreshPush(true)
  if(!u)return
  stop=db.collection('solicitudes').where('clienteId','==',u.uid).onSnapshot({includeMetadataChanges:true},q=>{
  if(q.metadata.hasPendingWrites)return
  if(q.metadata.fromCache){notice('Esperando confirmación del servidor…');return}
  if($('#notice').textContent.startsWith('Esperando confirmación'))notice('')
  const old=find(route()[1]);orders=q.docs.filter(d=>/^[\w-]{1,128}$/.test(d.id)).map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.fecha?.seconds||0)-(a.fecha?.seconds||0))
- if(['cotizar','vincular','correo','proteger'].includes(route()[0])||route()[0]==='chat'&&old||route()[0]==='folio'&&old&&JSON.stringify(old)===JSON.stringify(find(old.id)))return
+ if(['cotizar','vincular','correo','proteger'].includes(route()[0])||route()[0]==='chat'&&old&&find(old.id)||route()[0]==='folio'&&old&&JSON.stringify(old)===JSON.stringify(find(old.id)))return
  render()
  },()=>{orders=null;problem='No se pudo consultar el taller. Revisa la conexión y los permisos.';render()})
  })
@@ -200,7 +210,7 @@ async function api(path,data){
 }
 async function imageCanvas(file,max){
  const img=new Image(),url=URL.createObjectURL(file)
- try{img.src=url;await img.decode();const c=document.createElement('canvas'),ratio=Math.min(1,max/Math.max(img.width,img.height));c.width=img.width*ratio;c.height=img.height*ratio;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(url)}
+ try{img.src=url;try{await img.decode()}catch{fail('No se pudo abrir la fotografía. Prueba con una imagen JPEG o PNG.')}const c=document.createElement('canvas'),ratio=Math.min(1,max/Math.max(img.width,img.height));c.width=img.width*ratio;c.height=img.height*ratio;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(url)}
 }
 async function jpeg(f){
  for(const size of [1440,1100,800]){const c=await imageCanvas(f,size),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.78));if(b&&b.size<295000)return b}
@@ -216,15 +226,16 @@ async function guard(el,fn){
 }
 app.onsubmit=e=>{
  e.preventDefault();const form=e.target,f=Object.fromEntries(new FormData(form)),id=route()[1]
- guard(form.querySelector('button'),async()=>{
+ guard(form.querySelector('button[type=submit]'),async()=>{
+ if(form.querySelector('.cp-media'))f.foto=selectedPhoto(form)
  if(form.id==='mail')return access('mail',f)
  for(const k in f)if(form.id!=='chat'&&typeof f[k]==='string'&&!(f[k]=f[k].trim()))fail('Completa todos los campos.')
  if(form.id==='link')return claim(f.folio,f.codigo)
  if(form.id==='chat'){
  const messageId=db.collection('conversaciones').doc().id,conversationId=id
- if(Boolean(f.foto.size)===Boolean(f.texto.trim()))fail('Envía el texto y la foto en mensajes separados.')
- if(f.foto.size)await api('/chat/photos/upload?id='+id+'&mid='+messageId,await jpeg(f.foto))
- else await api('/chat/write',{conversationId,messageId,texto:f.texto.trim()});form.reset()
+ if(Boolean(f.foto?.size)===Boolean(f.texto.trim()))fail('Envía el texto y la foto en mensajes separados.')
+ if(f.foto?.size)await api('/chat/photos/upload?id='+id+'&mid='+messageId,await jpeg(f.foto))
+ else await api('/chat/write',{conversationId,messageId,texto:f.texto.trim()});clearPhoto(form.querySelector('.cp-media'));form.reset()
  try{await api('/chat/event',{conversationId,messageId})}catch{notice('Mensaje guardado. Aviso al taller sin confirmar.')}return}
  const uid=user.uid,photo=f.foto?.size?await jpeg(f.foto):null;delete f.foto
  if(uid!==user?.uid)fail('La sesión cambió.')
@@ -241,14 +252,11 @@ app.onsubmit=e=>{
  })
 }
 app.onchange=e=>{
- const file=e.target.files?.[0];if(e.target.id!=='qr'||!file)return
- guard(e.target,async()=>{
- if(!window.jsQR)await script('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js')
- const c=await imageCanvas(file,1800),q=jsQR(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height)
- const m=q?.data.match(/^(?:https:\/\/centralphone-notificaciones\.centralphonechetumal\.workers\.dev\/vincular\/|centralphone:\/\/vincular\/)(?:CP-)?([1-9]\d{0,18})[#/]([a-f0-9]{32}|\d{6})$/)
- if(!m)fail('QR no reconocido. Usa el código de seis dígitos.')
- if(confirm('¿Vincular el folio '+m[1]+' a tu cuenta?'))await claim(m[1],m[2])
- })
+ const input=e.target,file=input.files?.[0];
+ if(!file)return;
+ if(input.matches('[data-cp-photo]')){setPhoto(input);return}
+ if(!['qr','qr-camera'].includes(input.id))return;
+ input.value='';guard(input,()=>readQRFile(file))
 }
 async function decide(id,yes){
  const x=find(id)
@@ -275,11 +283,16 @@ async function decide(id,yes){
 app.onclick=e=>{
  const b=e.target.closest('[data-action]');if(!b)return
  const a=b.dataset.action,id=route()[1]
+ // File and camera pickers must start synchronously from a user gesture.
+ if(['take-photo','choose-photo','remove-photo'].includes(a)){mediaAction(b,a);return}
+ if(a==='captureQR'||a==='galleryQR'){$(a==='captureQR'?'#qr-camera':'#qr').click();return}
+ if(a==='closeQR'){closeScanner();return}
  guard(b,async()=>{
+ if(a==='scanQR')return openScanner()
  if(a==='login'||a==='guest')return access(a)
  if(a==='email'){returning='';location.hash='correo'}
  if(a==='cancelMail'){returning='';location.hash='servicios';render()}
- if(a==='logout'){if(user.isAnonymous&&!confirm('Si sales sin vincular una cuenta, perderás acceso a los folios de esta sesión. ¿Salir de todos modos?'))return;if(localStorage.cpPush===user.uid){await firebase.messaging().deleteToken();localStorage.removeItem('cpPush')}await firebase.auth().signOut();location.hash='inicio'}
+ if(a==='logout'){if(user.isAnonymous&&!confirm('Si sales sin vincular una cuenta, perderás acceso a los folios de esta sesión. ¿Salir de todos modos?'))return;await removePush();await firebase.auth().signOut();location.hash='inicio'}
  if(a==='share'){const url=location.href.split('#')[0];if(navigator.share)await navigator.share({title:'Centralphone',url});else{await navigator.clipboard.writeText(url);notice('Enlace copiado.')}}
  if(a==='clear'&&!$('canvas').saved)pad($('canvas'))
  if(a==='accept'||a==='reject')await decide(id,a==='accept')
@@ -289,17 +302,9 @@ app.onclick=e=>{
  for(const f of fotos){if(!box.isConnected)return
  const blob=await api('/photos/get?id='+id+'&role='+f.role+'&slot='+f.slot),img=new Image()
  img.src=URL.createObjectURL(blob);urls.push(img.src);img.className='photo';img.alt='Fotografía del servicio';box.append(img)}}
- if(a==='push'){
- if(!CP.vapid)fail('Falta configurar la clave pública de notificaciones.')
- if(!window.Notification||!reg)fail('Agrega Centralphone a la pantalla de inicio y abre la aplicación.')
- if(await Notification.requestPermission()!=='granted')fail('No se otorgó permiso para las notificaciones.')
- messaging=firebase.messaging()
- const token=await messaging.getToken({vapidKey:CP.vapid,serviceWorkerRegistration:reg})
- localStorage.cpPush=user.uid
- await api('/web/register',{token});notice('Avisos activados.')
- }
+ if(a==='push')return enablePush()
+ if(a==='testPush')return testPush()
  })
 }
 addEventListener('hashchange',()=>{render();scrollTo(0,0)})
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(r=>reg=r).catch(()=>notice('No se pudo activar el servicio de avisos.'))
 start()
