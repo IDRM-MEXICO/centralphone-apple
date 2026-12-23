@@ -1,0 +1,8 @@
+CENTRALPHONE — 21/12/2026 — CORRECCIÓN DE COMUNICACIÓN
+Worker 6.0.51 | Firestore 2.1.51 | PC 2.1.51 | Admin Android 7.0-preview.5.8.17.40 | Cliente 5.8.17.41 | Web 0.10
+Base: actualización 2.1.50. Sin cambios visuales, ni de numeración, reservas numeradas, pagos, recepción múltiple, ni del restablecimiento.
+El Worker acepta JWT Firebase firmado y emitido después del corte sólo en rutas explícitas de vinculación y comunicación; mantiene UID, permisos, titularidad, origen web, vigencia y uso único del código, barrera de mantenimiento y validaciones.
+Reglas de Firestore: chat de reparaciones y pedidos ya existentes admite iat renovado; resto conserva auth_time. Operaciones comerciales antiguas NO se reactivan por renovar el token. Si siguen rechazadas tras restablecer, volver a autenticar la cuenta.
+Android, Desktop y Web: una renovación al recibir HTTP 401 en comunicación; no repetir indiscriminadamente operaciones de resultado incierto. Cliente conserva el QR y el código.
+Publicación: desplegar primero las reglas Firestore 2.1.51, después Worker 6.0.51 (mismos bindings y secretos), comprobar versión raíz y actualizar apps. No restablecer folios para instalar esta corrección.
+Validación: 66 pruebas Node con servicios simulados; no se desplegó en producción ni se verificó entrega real FCM, compilación Windows/Android ni reglas en emulador. Compilar e instalar para verificar con una recepción de prueba vigente: vincular por código y QR, iniciar reparación, chat bilateral y foto, marcar listo, cobrar/entregar; comprobar avisos en Android y web y que el contador/reservas se mantienen.

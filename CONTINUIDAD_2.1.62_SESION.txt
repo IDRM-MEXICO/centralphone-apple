@@ -1,0 +1,8 @@
+CENTRALPHONE — Continuidad de sesión 2.1.62 — 22/12/2026
+Base: Firestore 2.1.61, Worker 6.0.53, Cliente Android 5.8.17.42, Apple 0.11.
+Nuevas versiones: Firestore 2.1.62, Worker 6.0.54, Cliente Android 5.8.17.43 (162), Apple 0.12.
+Se conserva el diseño y no se cambian folios, restablecimiento, reservas, facturación, notificaciones, chat, QR o códigos.
+Pago: permiso alternativo únicamente para propietario de reparación lista, fecha de creación y fechaListo posteriores al corte, token emitido después del corte, mantenimiento abierto. No confirma pago ni cambia importe. Android reporta transferencia como antes; Apple adjunta comprobante en transacción. Ambos comprueban el estado y los importes antes de escribir. Fotos privadas: lectura con token renovado, manteniendo los controles de identidad/propiedad. R2: consultar estado, no reconciliar/modificar. 
+Las nuevas solicitudes, pedidos, cargas de fotos y escrituras administrativas conservan auth_time. No se reenvían operaciones comerciales automáticamente si falla la autorización. Si se requiere sesión reciente, autenticarse y verificar antes de repetir.
+No se modificaron CP Admin APK ni Desktop. No se tocaron datos en producción. 
+Publicación: aplicar reglas nuevas y Worker en entorno de pruebas primero, luego compilar Cliente y publicar Apple. Conservar versiones anteriores para revertir. Pruebas pendientes reales: emulador Firestore y compilación Android, después reset en proyecto de pruebas, autorización, comprobante, imágenes ajenas, notificaciones, chat, recepción normal y múltiple, reserva offline, primer folio 1, corte y reportes. Nunca restablecer folios reales para probar.

@@ -24,7 +24,7 @@ function summary(){
 }
 function list(n){
  if(!orders)return '<p>'+esc(problem||'Consultando al taller…')+'</p>'
- return orders.slice(0,n).map(x=>row('folio/'+x.id,'seguimiento',esc(x.marca+' '+x.modelo),label(x)+' · '+esc(x.estado))).join('')||'<p>Sin servicios vinculados.</p>'
+ return orders.slice(0,n).map(x=>row('folio/'+x.id,'seguimiento',x.recepcionPendiente?'Recepción pendiente de sincronización':esc(x.marca+' '+x.modelo),label(x)+' · '+esc(x.estado))).join('')||'<p>Sin servicios vinculados.</p>'
 }
 function label(x){return x.folioNumero?'Folio '+esc(x.folioNumero):'Solicitud sin folio asignado'}
 function days(x){
@@ -35,11 +35,12 @@ function days(x){
 function warranty(old){return head('Mis garantías')+btn('garantias','Vigentes',!old)+btn('garantias/vencidas','Vencidas',old)+(orders?.filter(x=>days(x)!=null&&(days(x)<=0)===old).map(x=>'<section>'+label(x)+'<h2>'+esc(x.marca+' '+x.modelo)+'</h2><b style="color:'+(old?'#ff8585':'#40ffab')+'">'+(old?'Vencida':days(x)+(days(x)===1?' día':' días'))+'</b>'+btn('folio/'+x.id,'Ver servicio')+'</section>').join('')||(orders?'<p>Sin garantías en esta categoría.</p>':list()))}
 const field=(k,t,attrs='')=>'<label>'+t+'<input name="'+k+'" required '+attrs+'></label>',send=t=>'<button type="submit" class="btn solid">'+t+'</button></form>'
 function quote(k){return head('Cotiza tu reparación',devices[k])+'<form id="quote">'+field('marca','Marca','maxlength="100"')+field('modelo','Modelo','maxlength="100"')+'<label>Falla<textarea name="descripcion" required maxlength="2000"></textarea></label>'+field('nombre','Nombre completo','maxlength="150"')+field('telefono','Teléfono','inputmode="numeric" pattern="[0-9]{10}" maxlength="10"')+photoPicker('Foto opcional')+send('Confirmar y enviar')}
-function linkForm(){return head('Vincular reparación','Usa tu ticket de Centralphone.')+'<form id="link">'+field('folio','Folio','inputmode="numeric" pattern="[1-9][0-9]{0,18}"')+field('codigo','Código de seis dígitos','inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"')+send('Vincular')+qrControls()}
+function linkForm(){return head('Vincular reparación','Usa tu ticket de Centralphone.')+'<form id="link">'+field('folio','Folio o ID de vinculación','inputmode="numeric" pattern="[1-9][0-9]{0,18}"')+field('codigo','Código de seis dígitos','inputmode="numeric" pattern="[0-9]{6}" autocomplete="off"')+send('Vincular')+qrControls()}
 const consent='Autorizo la reparación descrita en esta cotización y acepto el precio y las condiciones indicadas.'
 function detail(id){
  const x=find(id)
  if(!x)return orders?head('Servicio no disponible')+btn('servicios','Mis servicios'):list()
+ if(x.recepcionPendiente)return head('Recepción pendiente de sincronización','Folio aún no asignado')+'<section>Tu vinculación está confirmada. En cuanto el taller recupere conexión, aparecerán los detalles y el folio definitivo.</section>'+btn('servicios','Mis servicios')
  const pending=x.estado==='cotizado'&&!x.decisionCliente&&x.precio!=null
  return head(esc(x.marca+' '+x.modelo),label(x))+'<section class="focus"><span class="pill">'+esc(x.estado)+'</span><p>'+esc(x.descripcion)+'</p>'+['respuesta','tiempo','garantia','vigencia','decisionCliente','estadoPago','motivoPago'].map((k,i)=>x[k]?'<p>'+['Respuesta','Tiempo','Garantía','Vigencia','Decisión','Pago','Observación'][i]+' · '+esc(x[k])+'</p>':'').join('')+(x.precio!=null?'<h2>'+money(x.precio)+'</h2>Abonado '+money(x.pagado||0)+' · Saldo '+money(Math.max(0,x.precio-(x.pagado||0))):'')+'</section>'+
  (pending?'<section>'+('<b>Firma del cliente</b><canvas width="720" height="280"></canvas>'+action('clear','Borrar firma')+'<label><input type="checkbox" id="agree" style="width:auto">'+consent+'</label>'+action('accept','Autorizar',true)+action('reject','Rechazar'))+'</section>':'')+
@@ -204,8 +205,11 @@ async function start(){
 }
 function fail(t){throw {reason:t}}
 async function api(path,data){
- const token=await user.getIdToken(),binary=data instanceof Blob
- const r=await fetch(CP.worker+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':binary?'image/jpeg':'application/json'}:{})},body:binary?data:JSON.stringify(data),cache:'no-store',redirect:'error'})
+ const session=user,binary=data instanceof Blob;
+ if(!session)fail('Inicia sesión.');
+ const send=async refresh=>{const token=await session.getIdToken(refresh);if(user?.uid!==session.uid)fail('La sesión cambió.');return fetch(CP.worker+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':binary?'image/jpeg':'application/json'}:{})},body:binary?data:JSON.stringify(data),cache:'no-store',redirect:'error'})};
+ let r=await send(false);
+ if(r.status===401&&user?.uid===session.uid)r=await send(true);
  if(r.ok&&path.includes('/photos/get'))return r.blob()
  const j=await r.json();if(!r.ok||j.error)fail(j.error||'Operación rechazada por el taller.');return j
 }
@@ -222,7 +226,7 @@ async function eventFor(id,event){try{await api('/event',{id,event});return ''}c
 async function guard(el,fn){
  if(el.disabled)return
  el.disabled=true;notice('')
- try{await fn()}catch(e){notice(e.reason||'No se pudo confirmar la operación. Revisa tu conexión y el estado del servicio. '+(e.code||''))}
+ try{await fn()}catch(e){notice(e.reason||(e.code==='permission-denied'?'Operación no autorizada. Revisa el servicio; si sigue igual, vuelve a iniciar sesión antes de repetirla.':'No se pudo confirmar la operación. Revisa tu conexión y el estado del servicio. '+(e.code||'')))}
  finally{el.disabled=false}
 }
 app.onsubmit=e=>{
@@ -241,10 +245,17 @@ app.onsubmit=e=>{
  const uid=user.uid,photo=f.foto?.size?await jpeg(f.foto):null;delete f.foto
  if(uid!==user?.uid)fail('La sesión cambió.')
  if(form.id==='proof'){
- const ref=db.collection('solicitudes').doc(id),proof=ref.collection('comprobantes').doc(),b=db.batch()
+ const ref=db.collection('solicitudes').doc(id),proof=ref.collection('comprobantes').doc(),shown=find(id),session=firebase.auth().currentUser; if(!shown||!session||session.uid!==uid)fail('Vuelve a consultar el servicio.')
  const imagen=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(photo)})
- b.set(proof,{imagen,fecha:stamp()});b.update(ref,{estadoPago:'por verificar',comprobantePago:proof.id,fechaComprobantePago:stamp(),motivoPago:''})
- await b.commit();notice('Comprobante enviado para revisión.'+await eventFor(id,'payment'));return}
+ await session.getIdToken(true);
+ if(firebase.auth().currentUser?.uid!==uid||user?.uid!==uid)fail('La sesión cambió.')
+ await db.runTransaction(async tx=>{
+  const current=await tx.get(ref),d=current.data();
+  if(!current.exists||d.clienteId!==uid||d.estado!=='listo'||!(['','pendiente','parcial','no recibido','requiere corrección'].includes(d.estadoPago||'')||(d.estadoPago==='por verificar'&&!d.comprobantePago)))fail('El estado del pago cambió. Vuelve a consultar el servicio.')
+  for(const field of ['precio','pagado','estadoPago','fechaListo','comprobantePago'])if(JSON.stringify(d[field])!==JSON.stringify(shown[field]))fail('El pago cambió. Vuelve a consultar el servicio.')
+  tx.set(proof,{imagen,fecha:stamp()});tx.update(ref,{estadoPago:'por verificar',comprobantePago:proof.id,fechaComprobantePago:stamp(),motivoPago:''})
+ });
+ notice('Comprobante enviado para revisión.'+await eventFor(id,'payment'));return}
  if(form.id==='quote'&&confirm('¿Enviar la solicitud de '+f.marca+' '+f.modelo+' a Centralphone?')){
  const ref=await db.collection('solicitudes').add({...f,descripcion:'Equipo: '+devices[id]+'\n'+f.descripcion,clienteId:uid,estado:'pendiente',modalidad:'En local',fecha:stamp()})
  let msg='Solicitud guardada.';if(photo)try{await api('/photos/upload?id='+ref.id+'&slot=1&v=6',photo)}catch{msg+=' No se pudo adjuntar la foto.'}
@@ -266,6 +277,10 @@ async function decide(id,yes){
  const ref=db.collection('solicitudes').doc(id),decisionCliente=yes?'aceptada':'rechazada',update={decisionCliente}
  if(yes)Object.assign(update,{firmaPrecio:x.precio,firmaFecha:stamp(),firmaCliente:$('canvas').toDataURL().split(',')[1],firmaConsentimiento:consent})
  else if(x.estadoAntesRecotizacion==null&&x.precioAnteriorAutorizado==null&&x.presupuestoAnterior==null)Object.assign(update,{estado:'cancelado',motivoCancelacion:'Cotización rechazada por el cliente',fechaCancelacion:stamp(),devolucionCancelacion:x.fechaRecepcion?'Pendiente de devolución':'Equipo no recibido'})
+ const session=firebase.auth().currentUser;
+ if(!session||session.uid!==user?.uid)fail('La sesión cambió. Vuelve a consultar la cotización.')
+ await session.getIdToken(true);
+ if(firebase.auth().currentUser?.uid!==session.uid||user?.uid!==session.uid)fail('La sesión cambió. Vuelve a consultar la cotización.')
  await db.runTransaction(async tx=>{
  const s=await tx.get(ref)
  if(!s.exists||Object.keys({...s.data(),...x}).some(k=>k!=='id'&&JSON.stringify(s.get(k))!==JSON.stringify(x[k])))fail('La cotización cambió. Revísala nuevamente.')

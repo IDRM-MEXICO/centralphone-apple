@@ -1,0 +1,11 @@
+CENTRALPHONE — CONTINUIDAD DE AUTORIZACIÓN (22/12/2026)
+Reglas Firestore 2.1.61; Android cliente 5.8.17.42 (161); Apple web 0.11.
+Worker 6.0.53 y PC 2.1.60 sin cambios. CP Admin Android no cambia.
+Incidencia confirmada por el usuario: el folio 47 exhibía PERMISSION_DENIED al firmar, y funcionó al cerrar/iniciar sesión.
+Causa: cpLegacyWritesAllowed exige auth_time posterior al corte de restablecimiento; el usuario puede vincular y leer por otras rutas.
+Corrección limitada a las respuestas del dueño autenticado de cotizaciones emitidas después del corte y aún pendientes, con token emitido después del corte, generación reset válida y modo abierto. Conserva validación de importe, firma, consentimiento, firma de grupo, titularidad y estado. No amplía permisos de recepción, pagos, reserva, folios, escritura de precios, mantenimiento ni accesos administrativos; el resto sigue con la barrera original.
+La autorización/rechazo desde Android y Apple renuevan el token antes de la transacción, sin cambiar el diseño. Si la sesión ha sido revocada, debe autenticarse de nuevo: no se puede ni debe eludir esta situación.
+Instalación: publicar primero el TXT completo en Firestore Reglas (NO cambiar Worker). Compilar el cliente Android con su firma existente y publicar el APK por el canal habitual. Actualizar la web Apple con el ZIP completo (incluye app.js?v=11), si se usa.
+No publicar los archivos de reglas históricos incluidos en proyectos antiguos.
+Validación: prueba con cuenta cliente iniciada antes del último restablecimiento (no restablecer producción para probar); vincular una cotización de prueba NUEVA, posterior al corte, firmar, verificar una sola autorización y notificación. Repetir para QR/código, recepción múltiple, recotización y rechazo; verificar que otro usuario no pueda responder; verificar en entorno de prueba que mantenimiento bloqueado y documentos anteriores al corte no permitan la excepción. Los pagos no se incluyen en esta corrección.
+Verificación local estática y modelo lógico; no se ejecutó emulador Firestore, compilación Android ni despliegue en producción.
